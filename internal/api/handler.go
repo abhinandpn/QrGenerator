@@ -39,7 +39,6 @@ func GenerateHandler(w http.ResponseWriter, r *http.Request) {
 	w.Write(pngBytes)
 }
 
-// GenerateWithLogoHandler - QR with logo
 func GenerateWithLogoHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Only POST allowed", http.StatusMethodNotAllowed)
@@ -59,19 +58,17 @@ func GenerateWithLogoHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	var logoReader io.Reader
 	file, _, err := r.FormFile("logo")
-	if err == nil {
-		defer file.Close()
-		buf := new(bytes.Buffer)
-		io.Copy(buf, file)
-		logoReader = bytes.NewReader(buf.Bytes())
-	} else {
+	if err != nil {
 		http.Error(w, "logo file is required", http.StatusBadRequest)
 		return
 	}
+	defer file.Close()
 
-	pngBytes, err := qr.Generate(text, size, logoReader)
+	buf := new(bytes.Buffer)
+	io.Copy(buf, file)
+
+	pngBytes, err := qr.GenerateWithLogo(text, size, bytes.NewReader(buf.Bytes()))
 	if err != nil {
 		http.Error(w, "failed to generate QR: "+err.Error(), http.StatusInternalServerError)
 		return
